@@ -1,1 +1,58 @@
-.github/workflows/story-du-jour.yml
+name: Story du jour
+
+on:
+  schedule:
+    # Tous les jours a 17:00 UTC = 18h a Paris en hiver, 19h en ete.
+    # (GitHub peut avoir quelques minutes de retard.)
+    - cron: "0 17 * * *"
+  workflow_dispatch: {}   # bouton "Run workflow" pour tester a la main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: story-du-jour
+  cancel-in-progress: false
+
+jobs:
+  poster:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer les dependances
+        run: pip install -r requirements.txt
+
+      - name: Preparer la photo du jour
+        id: prep
+        env:
+          TEXTE_STORY: ${{ vars.TEXTE_STORY }}
+          RECYCLER: ${{ vars.RECYCLER || 'oui' }}
+        run: python bot/prepare.py
+
+      - name: Enregistrer (rend l'image accessible a Instagram)
+        if: steps.prep.outputs.story != ''
+        id: commit
+        run: |
+          git config user.name "story-bot"
+          git config user.email "story-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "Story du $(date +%F)"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Publier la story sur Instagram
+        if: steps.prep.outputs.story != ''
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GRAPH_VERSION: ${{ vars.GRAPH_VERSION || 'v27.0' }}
+        run: |
+          URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${{ steps.commit.outputs.sha }}/${{ steps.prep.outputs.story }}"
+          echo "Image : $URL"
+          sleep 10
+          python bot/post_story.py "$URL"
