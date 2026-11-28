@@ -1,0 +1,3 @@
+Depose ici les photos de tes nettoyages (jpg, png, heic...).
+Le bot en poste une par jour, de la plus ancienne a la plus recente
+(ordre alphabetique des noms de fichiers).

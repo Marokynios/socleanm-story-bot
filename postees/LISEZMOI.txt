@@ -1,0 +1,2 @@
+Les photos deja postees arrivent ici automatiquement.
+Si a_poster/ est vide, le bot reposte celle-ci qui date le plus (sauf si RECYCLER=non).
