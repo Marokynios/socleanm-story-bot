@@ -4,7 +4,7 @@ on:
   schedule:
     # Tous les jours a 17:00 UTC = 18h a Paris en hiver, 19h en ete.
     # (GitHub peut avoir quelques minutes de retard.)
-    - cron: "37 16 * * *"
+    - cron: "37 06 * * *"
   workflow_dispatch: {}   # bouton "Run workflow" pour tester a la main
 
 permissions:
