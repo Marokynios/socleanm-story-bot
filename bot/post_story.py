@@ -65,16 +65,29 @@ def main() -> int:
         return 1
 
     # 3) Publication
-    p = requests.post(
-        f"{API}/{ig_user}/media_publish",
-        data={"creation_id": conteneur, "access_token": jeton},
-        timeout=60,
-    )
-    if not p.ok:
-        print("Echec publication :", erreur(p))
-        return 1
-    print("Story publiee ! id =", p.json().get("id"))
-    return 0
+    # Instagram annonce parfois "FINISHED" un peu trop tot : la publication
+    # renvoie alors "Media ID is not available" (code 9007). On patiente et
+    # on reessaie plusieurs fois au lieu d'abandonner tout de suite.
+    time.sleep(10)
+    for essai in range(1, 7):
+        p = requests.post(
+            f"{API}/{ig_user}/media_publish",
+            data={"creation_id": conteneur, "access_token": jeton},
+            timeout=60,
+        )
+        if p.ok:
+            print("Story publiee ! id =", p.json().get("id"))
+            return 0
+        try:
+            code = p.json().get("error", {}).get("code")
+        except ValueError:
+            code = None
+        print(f"Essai {essai} : echec publication :", erreur(p))
+        if code != 9007 and p.status_code < 500:
+            return 1  # vraie erreur (jeton, droits...) : inutile d'insister
+        time.sleep(20 * essai)
+    print("Instagram n'a jamais accepte la publication, abandon.")
+    return 1
 
 
 if __name__ == "__main__":
